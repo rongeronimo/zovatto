@@ -63,7 +63,7 @@ const Login = () => {
           : <p onClick={()=>setCurrentState('Log In')} className='cursor-pointer'>Log in Here</p>
         }
       </div>
-      <button className='bg-black text-white font-light px-8 py-2 mt-4'>{currentState === 'Log In' ? 'Log In' : 'Sign Up'}</button>
+      <button className='bg-black text-white font-light px-8 py-2 mt-4 cursor-pointer'>{currentState === 'Log In' ? 'Log In' : 'Sign Up'}</button>
     </form>
   )
 }
