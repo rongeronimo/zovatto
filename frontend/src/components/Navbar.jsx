@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { assets } from '../assets/frontend_assets/assets'
 import { Link, NavLink } from 'react-router-dom'
 import { ShopContext } from '../context/ShopContext';
@@ -6,10 +6,34 @@ import { ShopContext } from '../context/ShopContext';
 const Navbar = () => {
 
     const [visible, setVisible] = useState(false);
+    const [profileOpen, setProfileOpen] = useState(false);
+    const profileRef = useRef(null);
 
     const {setShowSearch, getCartCount, navigate, token, setToken, setCartItems} = useContext(ShopContext);
 
+    // Close the dropdown when clicking outside it or pressing Escape
+    useEffect(() => {
+        if (!profileOpen) return;
+
+        const handleOutside = (e) => {
+            if (profileRef.current && !profileRef.current.contains(e.target)) {
+                setProfileOpen(false);
+            }
+        };
+        const handleEscape = (e) => {
+            if (e.key === 'Escape') setProfileOpen(false);
+        };
+
+        document.addEventListener('pointerdown', handleOutside);
+        document.addEventListener('keydown', handleEscape);
+        return () => {
+            document.removeEventListener('pointerdown', handleOutside);
+            document.removeEventListener('keydown', handleEscape);
+        };
+    }, [profileOpen]);
+
     const logout = () => {
+        setProfileOpen(false)
         navigate('/login')
         localStorage.removeItem('token')
         setToken('')
@@ -43,17 +67,31 @@ const Navbar = () => {
             <div className='flex items-center gap-6'>
                 <img onClick={()=>setShowSearch(true)} className='w-5 cursor-pointer' src={assets.search_icon} alt="" />
 
-                <div className='group relative'>
-                      <img onClick={()=> token ? null : navigate('/login')} className='w-5 cursor-pointer' src={assets.profile_icon} alt="" />
-                      {token && 
-                      <div className='group-hover:block hidden absolute dropdown-menu right-0 pt-4'>
-                        <div className='flex flex-col gap-2 w-36 py-3 px-5 bg-slate-100 text-gray-500 rounded'>
-                            <p className='cursor-pointer hover:text-black'> My Profile</p>
-                            <p onClick={()=>navigate('/orders')} className='cursor-pointer hover:text-black'> Orders</p>
-                            <p onClick={logout} className='cursor-pointer hover:text-black'> Logout</p>
+                {token ? (
+                    <div ref={profileRef} className='group relative'>
+                        <img
+                            onClick={() => setProfileOpen(prev => !prev)}
+                            className='w-5 cursor-pointer'
+                            src={assets.profile_icon}
+                            alt="Profile"
+                        />
+                        <div className={`${profileOpen ? 'block' : 'hidden group-hover:block'} absolute dropdown-menu right-0 pt-4 z-10`}>
+                            <div className='flex flex-col gap-2 w-36 py-3 px-5 bg-slate-100 text-gray-500 rounded'>
+                                <p onClick={() => setProfileOpen(false)} className='cursor-pointer hover:text-black'>My Profile</p>
+                                <p onClick={() => { setProfileOpen(false); navigate('/orders') }} className='cursor-pointer hover:text-black'>Orders</p>
+                                <p onClick={logout} className='cursor-pointer hover:text-black'>Log Out</p>
+                            </div>
                         </div>
-                      </div>}
-                </div>
+                    </div>
+                ) : (
+                    <Link
+                        to='/login'
+                        className='border border-gray-800 text-gray-800 text-xs sm:text-sm px-4 sm:px-5 py-1.5 rounded-sm transition-colors duration-200 hover:bg-black hover:text-white'
+                    >
+                        Log In
+                    </Link>
+                )}
+
                 <Link to='/cart' className='relative'>
                     <img className='w-5 min-w-5' src={assets.cart_icon} alt="" />
                     <p className='absolute right-[-5px] bottom-[-5px] w-4 text-center leading-4 bg-black text-white aspect-square rounded-full text-[8px]'>{getCartCount()}</p>
